@@ -1,0 +1,87 @@
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    
+    <style>
+      #popup-text {
+        z-index: 999;
+
+        visibility: hidden;   /* Hides the box when the page loads */
+        opacity: 0;         /* Makes the box invisible when the page loads */
+
+        position: absolute;   /* Detaches it from the page */
+       
+        bottom: 10%;         /* Puts it near the bottom */
+        left: 50%;         /* Centers it horizontally */
+        text-align: center;   /* Centers the text */
+
+        /* Pushes it 50px lower than the exact center to prep for the slide-up */
+        transform: translate(-50%, calc(-50% + 50px)); 
+
+        transition: all 0.5s ease; /* Smooth transition for the slide-up and fade-in */
+
+        font-size: 30px;
+        color: white;
+        background: rgb(57, 56, 56);
+        padding: 10px 20px;
+        border-radius: 8px;
+      }
+        #popup-text.show {
+          visibility: visible; /* Makes the box visible */
+          opacity: 1;         /* Fades the box in */
+
+          /* Resets the position to slide it up into view */
+          transform: translate(-50%, -50%);
+      }
+    </style>
+  </head>
+  <body>
+    
+    <div id="popup-text"></div>
+
+    <a-scene mindar-image="imageTargetSrc: static/emoji_and_map.mind; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+      
+      <a-entity id="emoji" mindar-image-target="targetIndex: 0">
+        <a-plane color="blue" opacity="0.5" position="0 0 0" height="0.552" width="1"></a-plane>
+      </a-entity>
+      <a-entity id="map" mindar-image-target="targetIndex: 1">
+        <a-plane color="red" opacity="0.5" position="0 0 0" height="0.552" width="1"></a-plane>
+      </a-entity>
+    </a-scene>
+
+    <script>
+// Gets the HTML elements and save as variables so I can control them with JavaScript
+  const emoji = document.querySelector('#emoji');
+  const map = document.querySelector('#map');
+  const popup = document.querySelector('#popup-text');
+
+  // --- Emoji Logic ---
+  // Listen for the targetFound on the emoji entity and when it happens, change the text and make the box visible
+  emoji.addEventListener("targetFound", () => { 
+    popup.innerText = "Emoji found";
+
+    popup.classList.add("show"); // Add the "show" class to trigger the transition
+  });
+  
+  emoji.addEventListener("targetLost", () => {
+    popup.classList.remove("show"); // Remove the "show" class to trigger the transition
+  });
+
+
+  // --- Map Logic ---
+  map.addEventListener("targetFound", () => {
+    popup.innerText = "Map found";
+
+    popup.classList.add("show"); // Add the "show" class to trigger the transition
+  });
+  
+  map.addEventListener("targetLost", () => {
+    popup.classList.remove("show"); // Remove the "show" class to trigger the transition
+  });
+</script>
+
+  </body>
+</html>
