@@ -1,44 +1,36 @@
+const popup = document.querySelector('#popup-text'); // Uses JavaScript's "Search Engine" to look for an HTML tag with the ID "popup-text"
+const title = document.querySelector('#popup-title');
+const desc = document.querySelector('#popup-desc');
 
-// Gets the HTML elements and save as variables so I can control them with JavaScript
-const popupContainer = document.querySelector('#popup-text');
-const popupTitle = document.querySelector('#popup-title');
-const popupDesc = document.querySelector('#popup-desc');
-
-// Creates a function that accepts variables
-function setupTargetTracker(targetElement, titleText, descText) {
+// "." tells the JavaScript engine to look for an element with the class "findable"
+// "forEach" loops through each element with the class "findable"
+// target => creates a temporary variable named "target" to represent the specific HTML block the loop is currently processing
+document.querySelectorAll('.findable').forEach(target => { 
     
-    targetElement.addEventListener("targetFound", () => {
-        popupTitle.innerText = titleText;
-        popupDesc.innerText = descText;
-        popupContainer.classList.add("show");
+    // What happens when the camera finds the image
+    // .addEventListener adds a "sensor" to the current target
+    // "targetFound" is the signal that broadcasts when the camera finds the image
+    // "async" tells the browser to pause in the background so it doesn't freeze the camera feed
+    target.addEventListener("targetFound", async () => {
+
+        // Fetch the data using the ID Jinja hid in the HTML
+        // "await" tells the browser to wait for the fetch to complete before continuing to the next line of code
+        // "fetch" requests the URL
+        // "target.dataset.targetId" accesses the data-target-id attribute of the current target
+        const response = await fetch(`/details/${target.dataset.targetId}`); 
+        
+        // "response.json()" parses the JSON data from the response
+        // Saves the parsed data in "data"
+        const data = await response.json();
+        
+        // Inject the text and show the box
+        title.innerText = data.name;
+        desc.innerText = data.description;
+        popup.classList.add("show");
     });
     
-    targetElement.addEventListener("targetLost", () => {
-        popupContainer.classList.remove("show");
+    // 2. What happens when the camera loses the image
+    target.addEventListener("targetLost", () => {
+        popup.classList.remove("show");
     });
-}
- // Gets the specific AR element from the HTML
-const OrionNebula = document.querySelector('#orion-nebula');
-const OrionNebulaDesc = 
-'Located 1,344 light-years away, the Orion Nebula is an active molecular cloud where thousands of new stars are being born. The heat and light of this nebula are powered by four tightly grouped stars at the center known as the Trapezium Cluster. The stars emit large amounts of  ultraviolet radiation which ionizes the surrounding hydrogen gas, causing the gas to glow. '
-
-const MilkyWay = document.querySelector('#milky-way');
-
-const RosetteNebula = document.querySelector('#rosette-nebula');
-const NGC4261 = document.querySelector('#ngc4261');
-const CAC = document.querySelector('#cac');
-const IRAS07024 = document.querySelector('#iras07024');
-const NGC2170 = document.querySelector('#ngc2170');
-const NGC2174 = document.querySelector('#ngc2174');
-const LBN867 = document.querySelector('#lbn867');
-
-// Calls the function and passes in the AR element and the text to display
-setupTargetTracker(OrionNebula, "Orion Nebula", OrionNebulaDesc);
-setupTargetTracker(MilkyWay, "Milky Way", "Description Coming Soon");
-setupTargetTracker(RosetteNebula, "Rosette Nebula", "Description Coming Soon");
-setupTargetTracker(NGC4261, "NGC 4261", "Description Coming Soon");
-setupTargetTracker(CAC, "CAC", "Description Coming Soon");
-setupTargetTracker(IRAS07024, "IRAS 07024", "Description Coming Soon");
-setupTargetTracker(NGC2170, "NGC 2170", "Description Coming Soon");
-setupTargetTracker(NGC2174, "NGC 2174", "Description Coming Soon");
-setupTargetTracker(LBN867, "LBN 867", "Description Coming Soon");
+});

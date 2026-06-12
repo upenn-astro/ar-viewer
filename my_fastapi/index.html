@@ -1,0 +1,77 @@
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" /> /* Locks the screen so the user can't zoom in or out */
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script> /* Import A-Frame */
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script> /* Import MindAR */
+    
+    <style>
+      #popup-text {
+        z-index: 999;
+        visibility: hidden;   /* Hides the box when the page loads */
+        opacity: 0;           /* Makes the box invisible when the page loads */
+        position: absolute;   /* Detaches it from the page */
+        bottom: 10%;          /* Puts it near the bottom */
+        left: 50%;            /* Centers it horizontally */
+        text-align: center;   /* Centers the text */
+        /* Pushes it 50px lower than the exact center to prep for the slide-up */
+        transform: translate(-50%, calc(-50% + 50px)); 
+        transition: all 0.5s ease; /* Smooth transition for the slide-up and fade-in */
+        
+        font-size: 30px;
+        color: white;
+        background: rgb(57, 56, 56);
+        padding: 10px 20px;
+        border-radius: 8px;
+        width: 80%;
+        max-width: 400px;
+      }
+      
+      #popup-text.show {
+        visibility: visible; /* Makes the box visible */
+        opacity: 1;          /* Fades the box in */
+        /* Resets the position to slide it up into view */
+        transform: translate(-50%, -50%);
+      }
+
+      #popup-title {
+        font-size: 26px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 12px;
+        border-bottom: 1px solid black;
+        padding-bottom: 8px;
+      }
+
+      #popup-desc {
+        font-size: 16px;
+        line-height: 1.5;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    
+    <div id="popup-text">
+      <div id="popup-title"></div>
+      <div id="popup-desc"></div>
+    </div>
+
+    <a-scene mindar-image="imageTargetSrc: static/9Feature.mind; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+      
+      {# Mindar-image-target: Tells MindAR which image in the .mind file this specific entity is attached to. #}
+      {% for index, data in app_memory.items() %}
+      <a-entity class="findable" 
+                mindar-image-target="targetIndex: {{ index }}"  
+                data-target-id="{{ index }}"> {# This is the ID of the target image. #}
+                
+        <a-plane color="blue" opacity="0.15" position="0 0 0" height="{{ data.height }}" width="1"></a-plane>
+      </a-entity>
+      {% endfor %}
+
+    </a-scene>
+
+    <script src="static/ar_system.js"></script>
+
+  </body>
+</html>
