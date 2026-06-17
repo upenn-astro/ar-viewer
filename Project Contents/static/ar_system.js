@@ -12,20 +12,10 @@ document.querySelectorAll('.findable').forEach(target => {
     // "targetFound" is the signal that broadcasts when the camera finds the image
     // "async" tells the browser to pause in the background so it doesn't freeze the camera feed
     target.addEventListener("targetFound", async () => {
-
-        // Fetch the data using the ID Jinja hid in the HTML
-        // "await" tells the browser to wait for the fetch to complete before continuing to the next line of code
-        // "fetch" requests the URL
-        // "target.dataset.targetId" accesses the data-target-id attribute of the current target
-        const response = await fetch(`/details/${target.dataset.targetId}`); 
-        
-        // "response.json()" parses the JSON data from the response
-        // Saves the parsed data in "data"
-        const data = await response.json();
         
         // Inject the text and show the box
-        title.innerText = data.name;
-        desc.innerText = data.description;
+        title.innerText = target.dataset.title;
+        desc.innerText = target.dataset.desc;
         popup.classList.add("show");
     });
     

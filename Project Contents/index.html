@@ -63,15 +63,17 @@
       {% for index, data in app_memory.items() %}
       <a-entity class="findable" 
                 mindar-image-target="targetIndex: {{ index }}"
-                data-target-id="{{ index }}"> {# This is the ID of the target image. #}
-                
+                data-target-id="{{ index }}" 
+                data-title="{{ data.name }}"
+                data-desc="{{ data.description }}"> {# -- Pre-baking the text here #}
+
         <a-plane color="blue" opacity="0.15" position="0 0 0" height="{{ data.height }}" width="1"></a-plane>
       </a-entity>
       {% endfor %}
 
     </a-scene>
 
-    <script src="static/ar_system.js"></script>
+    <script src="static/ar_system.js?v=999"></script>
 
   </body>
 </html>
