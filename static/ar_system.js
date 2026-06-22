@@ -24,10 +24,15 @@ document.querySelectorAll('.findable').forEach(target => {
     // What happens when the camera finds the image
     // .addEventListener adds a "sensor" to the current target
     // "targetFound" is the signal that broadcasts when the camera finds the image
-    // "async" tells the browser to pause in the background so it doesn't freeze the camera feed
     
-    target.addEventListener("targetFound", async () => {
+    target.addEventListener("targetFound", () => {
+        console.log("targetFound:", target.dataset.title, "| img:", target.dataset.img);
         if (scrollContainer) scrollContainer.scrollTop = 0;
+
+        // Reset image and caption so they don't bleed into the next target
+        popupImg.src = "";
+        popupImg.style.display = "none";
+        popupCaption.style.display = "none";
 
         // Sets the title and description
         title.innerText = target.dataset.title;

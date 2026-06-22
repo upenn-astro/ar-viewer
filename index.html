@@ -75,6 +75,21 @@
         font-weight: 500;
       }
 
+      /* NSF Logo Container Style */
+      .funding-container {
+        position: absolute;
+        top: 100px;
+        right: 15px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .funding-logo {
+        height: 45px;
+        width: auto;
+        opacity: 0.9;
+      }
+
       #start-btn {
         background: #ffffff; /* Sharp contrast action button */
         color: #111111;
@@ -98,20 +113,20 @@
         opacity: 0;           /* Makes the box invisible when the page loads */
         pointer-events: none; /* Prevent clicks while hidden */
         position: absolute;   /* Detaches it from the page */
-        bottom: 5%;          /* Puts it near the bottom */
+        bottom: 1%;          /* Puts it near the bottom */
         left: 50%;            /* Centers it horizontally */
         text-align: center;   /* Centers the text */
         
         display: flex;
         flex-direction: column;
         
-        max-height: 35vh;      
+        max-height: 50vh;      
         width: 90%;
         max-width: 420px;
         
         transform: translate(-50%, 40px); 
         /* Match transitions perfectly so height and opacity glide together */
-        transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
+        transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.2s ease;
         
         font-size: 30px;
         color: white;
@@ -123,10 +138,10 @@
       }
 
       #popup-text.show {
-        opacity: 1;          /* Fades the box in */
+        opacity: 0.9;          /* Fades the box in */
         pointer-events: auto;  /* Re-enable interactions when visible */
         /* Resets the position to slide it up into view */
-        transform: translate(-50%, -50%);
+        transform: translate(-50%, -30%);
       }
 
       #popup-text.hide {
@@ -180,22 +195,25 @@
     </style>
   </head>
   <body>
+
     <div id="welcome-modal">
       <div id="welcome-content">
         <h2>Royal Society Summer Science Exhibition</h2>
         <h1>AR Mapper</h1>
         
-        <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions, and high-resolution images in real time.</p>
+        <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.</p>
         
         <div class="credits">
           <p><strong>Developed by:</strong> Talen Sun (University of Pennsylvania)</p>
           <p><strong>Collaborators:</strong> Professor Mathew Madhavacheril (University of Pennsylvania) & Staff Scientist Josh Borrow (University of Pennsylvania)</p>
+          <div class="funding-container">
+            <img class="funding-logo" src="/images_royal/nsf.png" alt="National Science Foundation Logo" />
+          </div>
         </div>
         
         <button id="start-btn">Get Started</button>
       </div>
     </div>
-
 
     <div id="popup-text">
       <div id="popup-title"></div> 
@@ -219,12 +237,12 @@
                 data-img="{{ data.image }}"
                 data-caption="{{ data.caption }}">
 
-        <a-plane color="blue" opacity="0.15" position="0 0 0" width="1" height="{{ data.height }}"></a-plane>      </a-entity>
+        <a-plane color="blue" opacity="0.15" position="0 0 0" width="1" height="{{ data.height }}"></a-plane>      
+      </a-entity>
       {% endfor %}
-
     </a-scene>
 
-    <script src="static/ar_system.js?v=994"></script>
+    <script src="static/ar_system.js?v=951"></script>
 
   </body>
 </html>
