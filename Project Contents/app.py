@@ -11,24 +11,33 @@ app = FastAPI(title="AR Target Details API")
 # Tells FastAPI where to find  JS and .mind files
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
+# Tells FastAPI to map your image folder to the URL web path
+app.mount("/images_royal", StaticFiles(directory="images_royal"), name="images_royal")
+
 # Tells Jinja to look in the current folder for index.html; and initilizes Jinja
 templates = Jinja2Templates(directory=".")
 
-id_table = {
-    0: "Orion_Nebula",
-    1: "Rosette_Nebula",
-    2: "Milky_Way",
-    3: "NGC4261",
-    4: "CAC",
-    5: "IRAS07024",
-    6: "NGC2170",
-    7: "NGC2174",
-    8: "LBN867"
-}
+def load_id_table():
+    """Loads the ID table from the targets_config json file."""
+    try:
+        with open("targets_config_royal.json", "r") as file:
+            raw_config = json.load(file)
+            # Convert the keys to integers
+            return {int(key): value for key, value in raw_config.items()}
+    except Exception as e:
+        print(f"Error loading ID table: {e}")
+        return {}
 
-def load_all_target_details(directory_name="details"):
+
+def load_all_target_details(directory_name="details_royal"):
     """Reads all JSON files into memory on startup from the details directory."""
     master_database = {}
+    id_table = load_id_table()
+
+    if not id_table:
+        print("Error: ID table is empty.")
+        return master_database
+
     for index, file_id in id_table.items():
         filepath = os.path.join(directory_name, f"{file_id}.json") # Creates the file path using os
         try: # Attempt the next lines, but not to crash the entire server if they fail
@@ -53,7 +62,7 @@ def home(request: Request):
     )
 
 # 2: Serve the Data API ---
-@app.get("/details/{target_id}") # When a request is made to /details/{target_id}, this function is called
+@app.get("/details_royal/{target_id}") # When a request is made to /details/{target_id}, this function is called
 def get_details(target_id: int):
     """JavaScript fetches JSON from here."""
     if target_id not in app_memory: # Checks if the ID exists in the app_memory, and sends a 404 error if it doesn't

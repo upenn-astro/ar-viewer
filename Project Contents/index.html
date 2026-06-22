@@ -5,17 +5,113 @@
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     
     <style>
+      #welcome-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: #111111; 
+        z-index: 10000;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 10vh 24px 24px;
+        box-sizing: border-box;
+      }
+
+      #welcome-content {
+        background: #1c1c1e;
+        border-top: 4px solid #ffffff; /* Stark premium accent line */
+        padding: 40px 30px;
+        width: 100%;
+        max-width: 440px;
+        text-align: left; /* Left-aligned text looks distinctly human and professional */
+        color: #ffffff;
+      }
+
+      #welcome-content h2 {
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #8e8e93;
+        margin-bottom: 12px;
+        font-weight: 500;
+      }
+
+      #welcome-content h1 {
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        margin-top: 0;
+        margin-bottom: 24px;
+        line-height: 1.15;
+      }
+
+      #welcome-content p {
+        font-size: 15px;
+        line-height: 1.6;
+        color: #d1d1d6;
+        margin-bottom: 32px;
+      }
+
+      .credits {
+        border-top: 1px solid #3a3a3c;
+        padding-top: 20px;
+        margin-bottom: 35px;
+      }
+
+      .credits p {
+        font-size: 13px !important;
+        margin: 6px 0 !important;
+        color: #aeaea3 !important;
+        line-height: 1.4;
+      }
+
+      .credits strong {
+        color: #ffffff;
+        font-weight: 500;
+      }
+
+      #start-btn {
+        background: #ffffff; /* Sharp contrast action button */
+        color: #111111;
+        border: none;
+        padding: 16px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        width: 100%;
+        transition: background 0.2s ease;
+      }
+
+      #start-btn:active {
+        background: #cccccc;
+      }
+
+      /* Popup Text Styles */
       #popup-text {
         z-index: 999;
-        visibility: hidden;   /* Hides the box when the page loads */
         opacity: 0;           /* Makes the box invisible when the page loads */
+        pointer-events: none; /* Prevent clicks while hidden */
         position: absolute;   /* Detaches it from the page */
-        bottom: 10%;          /* Puts it near the bottom */
+        bottom: 5%;          /* Puts it near the bottom */
         left: 50%;            /* Centers it horizontally */
         text-align: center;   /* Centers the text */
-        /* Pushes it 50px lower than the exact center to prep for the slide-up */
-        transform: translate(-50%, calc(-50% + 50px)); 
-        transition: all 0.5s ease; /* Smooth transition for the slide-up and fade-in */
+        
+        display: flex;
+        flex-direction: column;
+        
+        max-height: 35vh;      
+        width: 90%;
+        max-width: 420px;
+        
+        transform: translate(-50%, 40px); 
+        /* Match transitions perfectly so height and opacity glide together */
+        transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
         
         font-size: 30px;
         color: white;
@@ -25,12 +121,18 @@
         width: 80%;
         max-width: 400px;
       }
-      
+
       #popup-text.show {
-        visibility: visible; /* Makes the box visible */
         opacity: 1;          /* Fades the box in */
+        pointer-events: auto;  /* Re-enable interactions when visible */
         /* Resets the position to slide it up into view */
         transform: translate(-50%, -50%);
+      }
+
+      #popup-text.hide {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 40px);
       }
 
       #popup-title {
@@ -47,16 +149,64 @@
         line-height: 1.5;
         text-align: left;
       }
+
+      #popup-scroll-container {
+        overflow-y: auto;
+        flex-grow: 1;
+        text-align: left;
+        padding-right: 5px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #popup-img {
+        width: 100%;
+        height: auto;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        object-fit: cover;
+      }
+
+      #popup-caption {
+        font-size: 13px;
+        font-style: italic;
+        color: rgba(255, 255, 255, 0.6);
+        margin-top: -6px; /* Pulls caption up close to the bottom edge of the image */
+        margin-bottom: 16px;
+        line-height: 1.4;
+        border-left: 2px solid rgba(255, 255, 255, 0.599);
+        padding-left: 8px;
+      }
+
     </style>
   </head>
   <body>
-    
-    <div id="popup-text"> {# Acts as a parent element for the popup so I can animate/control it #}
-      <div id="popup-title"></div> 
-      <div id="popup-desc"></div>
+    <div id="welcome-modal">
+      <div id="welcome-content">
+        <h2>Royal Society Summer Science Exhibition</h2>
+        <h1>AR Mapper</h1>
+        
+        <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions, and high-resolution images in real time.</p>
+        
+        <div class="credits">
+          <p><strong>Developed by:</strong> Talen Sun (University of Pennsylvania)</p>
+          <p><strong>Collaborators:</strong> Professor Mathew Madhavacheril (University of Pennsylvania) & Staff Scientist Josh Borrow (University of Pennsylvania)</p>
+        </div>
+        
+        <button id="start-btn">Get Started</button>
+      </div>
     </div>
 
-    <a-scene mindar-image="imageTargetSrc: static/9Feature.mind; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+    <div id="popup-text">
+      <div id="popup-title"></div> 
+      <div id="popup-scroll-container">
+        <img id="popup-img" src="" alt="Target Graphic" style="display: none;" />
+        <div id="popup-caption" style="display: none;"></div>
+        <div id="popup-desc"></div>
+      </div>
+    </div>
+
+    <a-scene mindar-image="imageTargetSrc: static/royal.mind; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       
       {# Mindar-image-target: Tells MindAR which image in the .mind file this specific entity is attached to. #}
@@ -65,15 +215,16 @@
                 mindar-image-target="targetIndex: {{ index }}"
                 data-target-id="{{ index }}" 
                 data-title="{{ data.name }}"
-                data-desc="{{ data.description }}"> {# -- Pre-baking the text here #}
+                data-desc="{{ data.description }}"
+                data-img="{{ data.image }}"
+                data-caption="{{ data.caption }}">
 
-        <a-plane color="blue" opacity="0.15" position="0 0 0" height="{{ data.height }}" width="1"></a-plane>
-      </a-entity>
+        <a-plane color="blue" opacity="0.15" position="0 0 0" width="1" height="{{ data.height }}"></a-plane>      </a-entity>
       {% endfor %}
 
     </a-scene>
 
-    <script src="static/ar_system.js?v=999"></script>
+    <script src="static/ar_system.js?v=994"></script>
 
   </body>
 </html>

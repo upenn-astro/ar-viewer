@@ -1,0 +1,7 @@
+{
+  "name": "Japan Small Aperture Telescope",
+  "description": "This telescope is a team player; its role is not to directly search for signatures from the beginnning of the Universe, but rather precisely measure the galactic signals. Galactic signals are contaminants for cosmologists, and so need to be carefully removed for those studies; however, they are also of the utmost interest to Galactic astrophysicists as they tell the history of our own Galaxy. ",
+  "image": "/images_royal/jsat_tube.png",
+  "caption": "Cross-section and physical hardware of Japan's SAT tube assembly. (Image adapted from Y. Sakurai / Simons Observatory Collaboration)",
+  "height": 0.59
+}
