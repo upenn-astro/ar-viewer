@@ -5,6 +5,12 @@
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     
     <style>
+      body, html, button, input, select, textarea {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
       #welcome-modal {
         position: fixed;
         top: 0;
@@ -31,7 +37,6 @@
       }
 
       #welcome-content h2 {
-        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 2px;
@@ -41,7 +46,6 @@
       }
 
       #welcome-content h1 {
-        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
         font-size: 32px;
         font-weight: 700;
         letter-spacing: -0.5px;
@@ -105,6 +109,29 @@
 
       #start-btn:active {
         background: #cccccc;
+      }
+
+      /* Layout rules added to center components inside the main button */
+      #start-btn {
+        display: flex;         
+        align-items: center;    
+        justify-content: center; 
+        gap: 12px;              
+        min-height: 54px;       
+      }
+
+      /* Draws and rotates the circular loading wheel asset */
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid #8e8e93;
+        border-radius: 50%;
+        border-top-color: transparent;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
       }
 
       /* Popup Text Styles */
@@ -204,14 +231,14 @@
         <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.</p>
         
         <div class="credits">
-          <p><strong>Developed by:</strong> Talen Sun (University of Pennsylvania)</p>
-          <p><strong>Collaborators:</strong> Professor Mathew Madhavacheril (University of Pennsylvania) & Staff Scientist Josh Borrow (University of Pennsylvania)</p>
+          <p><strong>Developed by:</strong> Talen Sun, Professor Mathew Madhavacheril, & Staff Scientist Josh Borrow</p>
           <div class="funding-container">
             <img class="funding-logo" src="/images_royal/nsf.png" alt="National Science Foundation Logo" />
           </div>
         </div>
         
-        <button id="start-btn">Get Started</button>
+        <button id="start-btn" disabled style="background: #3a3a3c; color: #8e8e93; cursor: not-allowed;">
+          <span class="spinner" id="btn-spinner"></span> <span id="btn-text">Loading AR Resources...</span> </button>
       </div>
     </div>
 
@@ -224,7 +251,7 @@
       </div>
     </div>
 
-    <a-scene mindar-image="imageTargetSrc: static/royal.mind; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-scene id="ar-scene" mindar-image="imageTargetSrc: static/royal.mind; autoStart: false; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       
       {# Mindar-image-target: Tells MindAR which image in the .mind file this specific entity is attached to. #}
@@ -242,7 +269,64 @@
       {% endfor %}
     </a-scene>
 
-    <script src="static/ar_system.js?v=951"></script>
+    <script src="static/ar_system.js?v=901"></script>
 
+    <script>
+      // DOMContentLoaded waits until all text elements and layouts are drawn on the screen
+      document.addEventListener("DOMContentLoaded", () => {
+        // Assigns target nodes from the browser document object straight into local variables
+        const sceneEl = document.querySelector('#ar-scene');
+        const startBtn = document.querySelector('#start-btn');
+        const btnText = document.querySelector('#btn-text');
+        const btnSpinner = document.querySelector('#btn-spinner');
+        const welcomeModal = document.querySelector('#welcome-modal');
+        
+        // Helper function that boots tracking components as soon as A-Frame has mapped them
+
+        // Defines a reusable arrow function that fires up the background image tracking pipeline
+        const startARSystem = () => {
+          // Logs out a confirmation stamp into the developer console for debugging
+          console.log("Pre-loading tracking resources in background...");
+          // Checks to make sure the tracking framework system registry exists on the object
+          if (sceneEl.systems["mindar-image-system"]) {
+            // Forces the mindar component system to initialize, download files, and open webcam stream
+            sceneEl.systems["mindar-image-system"].start();
+          }
+        };
+
+        // If the scene element has loaded completely into browser memory...
+        if (sceneEl.hasLoaded) {
+          // Invoke the start function to warm up the engine tracking system
+          startARSystem();
+        } else {
+          // Wait for the "loaded" event signal before execution
+          sceneEl.addEventListener("loaded", startARSystem);
+        }
+
+        // Defines a callback handler that removes the gate block once rendering engine goes live
+        const unlockLandingGate = () => {
+          console.log("AR Engine reports 100% warm. Unlocking interaction layer.");
+          
+          // Switches the visibility property of the spinning circle indicator back to hidden
+          btnSpinner.style.display = 'none';
+          btnText.innerText = 'Get Started';
+          startBtn.disabled = false;
+          
+          startBtn.style.background = '#ffffff';
+          startBtn.style.color = '#111111';
+          startBtn.style.cursor = 'pointer';
+        };
+        // Listens for MindAR's custom tracking ready event
+        sceneEl.addEventListener("arReady", unlockLandingGate);
+        window.addEventListener("arReady", unlockLandingGate);
+        sceneEl.addEventListener("arStatusReady", unlockLandingGate);
+
+        // The click execution removes the welcome modal cleanly
+        startBtn.addEventListener('click', () => {
+          welcomeModal.style.opacity = '0';
+          welcomeModal.style.visibility = 'hidden';
+        });
+      });
+    </script>
   </body>
 </html>
