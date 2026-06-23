@@ -50,6 +50,12 @@ def load_all_target_details(directory_name="details_royal"):
 
 app_memory = load_all_target_details() # Stores all details in app_memory as a dictionary
 
+@app.head("/")
+async def head_root():
+    """Handle HEAD requests to the root path. For some reason FastAPI does not
+    do this automatically. Required for SSL."""
+    return {}
+
 # 1: Serve the HTML ---
 @app.get("/") # Acts as a listener for the root URL (/)
 def home(request: Request):
