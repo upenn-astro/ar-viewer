@@ -26,6 +26,29 @@ app.mount("/images_royal", StaticFiles(directory="images_royal"), name="images_r
 # Tells Jinja to look in the current folder for index.html; and initilizes Jinja
 templates = Jinja2Templates(directory=".")
 
+
+def get_request_ip(request: Request) -> str:
+    """Resolve client IP, preferring trusted reverse-proxy forwarding headers."""
+    x_forwarded_for = request.headers.get("x-forwarded-for", "").strip()
+    if x_forwarded_for:
+        # RFC 7239 style proxy chains use comma-separated client/proxy IPs.
+        forwarded_ip = x_forwarded_for.split(",", 1)[0].strip()
+        if forwarded_ip:
+            return forwarded_ip
+
+    x_real_ip = request.headers.get("x-real-ip", "").strip()
+    if x_real_ip:
+        return x_real_ip
+
+    forwarded = request.headers.get("forwarded", "")
+    if forwarded:
+        parts = [part.strip() for part in forwarded.split(";")]
+        for part in parts:
+            if part.lower().startswith("for="):
+                return part.split("=", 1)[1].strip('"[]')
+
+    return request.client.host if request.client else ""
+
 def load_id_table():
     """Loads the ID table from the targets_config json file."""
     try:
@@ -63,20 +86,6 @@ app_memory = load_all_target_details() # Stores all details in app_memory as a d
 async def head_root(request: Request, background_tasks: BackgroundTasks):
     """Handle HEAD requests to the root path. For some reason FastAPI does not
     do this automatically. Required for SSL."""
-    if not is_logging_disabled():
-        user_agent = request.headers.get("user-agent", "")
-        ip_address = request.client.host if request.client else ""
-        request_id = request.headers.get("x-request-id", str(uuid4()))
-        accept_language = request.headers.get("accept-language", "")
-        background_tasks.add_task(
-            log_root_request,
-            user_agent,
-            ip_address,
-            request_id,
-            accept_language,
-            request.method,
-            request.url.path,
-        )
     return {}
 
 # 1: Serve the HTML ---
@@ -85,7 +94,7 @@ async def home(request: Request, background_tasks: BackgroundTasks):
     """Jinja processes index.html and sends it to the browser."""
     if not is_logging_disabled():
         user_agent = request.headers.get("user-agent", "")
-        ip_address = request.client.host if request.client else ""
+        ip_address = get_request_ip(request)
         request_id = request.headers.get("x-request-id", str(uuid4()))
         accept_language = request.headers.get("accept-language", "")
         background_tasks.add_task(

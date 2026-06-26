@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir fastapi uvicorn jinja2
 # Copy project files
 COPY index.html .
 COPY app.py .
+COPY request_logging_db.py .
+COPY request_log_report.py .
 COPY targets_config_royal.json .
 COPY static/ ./static/
 COPY images_royal/ ./images_royal/
