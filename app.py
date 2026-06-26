@@ -1,12 +1,21 @@
-from fastapi import FastAPI, Request, HTTPException # HTTPException is the tool used to get web errors instead of server errors
+from fastapi import FastAPI, Request, HTTPException, BackgroundTasks # HTTPException is the tool used to get web errors instead of server errors
 from fastapi.templating import Jinja2Templates # Plugins that tells Python how to read an HTML file and send it to the browser
 from fastapi.staticfiles import StaticFiles
 import json
 import os
+from uuid import uuid4
+
+from request_logging_db import init_db, is_logging_disabled, log_root_request
 
 
 # Name the app to make the /docs dashboard look professional
 app = FastAPI(title="AR Target Details API")
+
+
+@app.on_event("startup")
+async def startup_event():
+    if not is_logging_disabled():
+        init_db()
 
 # Tells FastAPI where to find  JS and .mind files
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -51,15 +60,43 @@ def load_all_target_details(directory_name="details_royal"):
 app_memory = load_all_target_details() # Stores all details in app_memory as a dictionary
 
 @app.head("/")
-async def head_root():
+async def head_root(request: Request, background_tasks: BackgroundTasks):
     """Handle HEAD requests to the root path. For some reason FastAPI does not
     do this automatically. Required for SSL."""
+    if not is_logging_disabled():
+        user_agent = request.headers.get("user-agent", "")
+        ip_address = request.client.host if request.client else ""
+        request_id = request.headers.get("x-request-id", str(uuid4()))
+        accept_language = request.headers.get("accept-language", "")
+        background_tasks.add_task(
+            log_root_request,
+            user_agent,
+            ip_address,
+            request_id,
+            accept_language,
+            request.method,
+            request.url.path,
+        )
     return {}
 
 # 1: Serve the HTML ---
 @app.get("/") # Acts as a listener for the root URL (/)
-def home(request: Request):
+async def home(request: Request, background_tasks: BackgroundTasks):
     """Jinja processes index.html and sends it to the browser."""
+    if not is_logging_disabled():
+        user_agent = request.headers.get("user-agent", "")
+        ip_address = request.client.host if request.client else ""
+        request_id = request.headers.get("x-request-id", str(uuid4()))
+        accept_language = request.headers.get("accept-language", "")
+        background_tasks.add_task(
+            log_root_request,
+            user_agent,
+            ip_address,
+            request_id,
+            accept_language,
+            request.method,
+            request.url.path,
+        )
     # Using explicit keywords (request=, name=, context=) prevents the crash!
     return templates.TemplateResponse(
         request=request, 
