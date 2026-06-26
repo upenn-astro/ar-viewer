@@ -140,28 +140,24 @@
         opacity: 0;           /* Makes the box invisible when the page loads */
         pointer-events: none; /* Prevent clicks while hidden */
         position: absolute;   /* Detaches it from the page */
-        bottom: 1%;          /* Puts it near the bottom */
+        bottom: -15%;          /* Puts it near the bottom */
         left: 50%;            /* Centers it horizontally */
         text-align: center;   /* Centers the text */
         
         display: flex;
         flex-direction: column;
         
-        max-height: 50vh;      
-        width: 90%;
-        max-width: 420px;
+        max-height: 60%;      
         
         transform: translate(-50%, 40px); 
         /* Match transitions perfectly so height and opacity glide together */
         transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.2s ease;
         
-        font-size: 30px;
         color: white;
         background: rgb(57, 56, 56);
-        padding: 10px 20px;
+        padding: 0px 0px;
         border-radius: 8px;
-        width: 80%;
-        max-width: 400px;
+        width: 90%;
       }
 
       #popup-text.show {
@@ -183,13 +179,15 @@
         text-align: center;
         margin-bottom: 12px;
         border-bottom: 1px solid black;
-        padding-bottom: 8px;
+        padding: 8px;
       }
 
       #popup-desc {
         font-size: 16px;
         line-height: 1.5;
         text-align: left;
+        margin-left:6px;
+        margin-right:6px;
       }
 
       #popup-scroll-container {
@@ -204,7 +202,9 @@
         width: 100%;
         height: auto;
         border-radius: 6px;
+        margin:6px;
         margin-bottom: 12px;
+        margin-top: 0px;
         object-fit: cover;
       }
 
@@ -214,6 +214,8 @@
         color: rgba(255, 255, 255, 0.6);
         margin-top: -6px; /* Pulls caption up close to the bottom edge of the image */
         margin-bottom: 16px;
+        margin-left:6px;
+        margin-right:6px;
         line-height: 1.4;
         border-left: 2px solid rgba(255, 255, 255, 0.599);
         padding-left: 8px;
@@ -226,19 +228,18 @@
     <div id="welcome-modal">
       <div id="welcome-content">
         <h2>Royal Society Summer Science Exhibition</h2>
-        <h1>AR Mapper</h1>
+        <h1>Simons Observatory</h1>
         
         <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.</p>
         
         <div class="credits">
-          <p><strong>Developed by:</strong> Talen Sun, Professor Mathew Madhavacheril, & Staff Scientist Josh Borrow</p>
-          <div class="funding-container">
-            <img class="funding-logo" src="/images_royal/nsf.png" alt="National Science Foundation Logo" />
-          </div>
+          <p><strong>Developed by:</strong> Talen Sun, Mathew Madhavacheril, and Josh Borrow</p>
         </div>
         
         <button id="start-btn" disabled style="background: #3a3a3c; color: #8e8e93; cursor: not-allowed;">
           <span class="spinner" id="btn-spinner"></span> <span id="btn-text">Loading AR Resources...</span> </button>
+
+          <img src="/images_royal/logos.jpg" style="width: 100%; padding-top:1em" alt="Logos of all the organizations involved in SO" />
       </div>
     </div>
 
