@@ -239,7 +239,7 @@
         <button id="start-btn" disabled style="background: #3a3a3c; color: #8e8e93; cursor: not-allowed;">
           <span class="spinner" id="btn-spinner"></span> <span id="btn-text">Loading AR Resources...</span> </button>
 
-          <img src="/images_royal/logos.jpg" style="width: 100%; padding-top:1em" alt="Logos of all the organizations involved in SO" />
+          <img src="/images_act_so/logos.jpg" style="width: 100%; padding-top:1em" alt="Logos of all the organizations involved in SO" />
       </div>
     </div>
 
@@ -252,7 +252,7 @@
       </div>
     </div>
 
-    <a-scene id="ar-scene" mindar-image="imageTargetSrc: static/royal.mind; autoStart: false; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-scene id="ar-scene" mindar-image="imageTargetSrc: static/act_so.mind; autoStart: false; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       
       {# Mindar-image-target: Tells MindAR which image in the .mind file this specific entity is attached to. #}
@@ -270,7 +270,7 @@
       {% endfor %}
     </a-scene>
 
-    <script src="static/ar_system.js?v=901"></script>
+    <script src="static/ar_system.js?v=921"></script>
 
     <script>
       // DOMContentLoaded waits until all text elements and layouts are drawn on the screen

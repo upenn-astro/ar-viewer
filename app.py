@@ -21,7 +21,7 @@ async def startup_event():
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Tells FastAPI to map your image folder to the URL web path
-app.mount("/images_royal", StaticFiles(directory="images_royal"), name="images_royal")
+app.mount("/images_act_so", StaticFiles(directory="images_act_so"), name="images_act_so")
 
 # Tells Jinja to look in the current folder for index.html; and initilizes Jinja
 templates = Jinja2Templates(directory=".")
@@ -52,7 +52,7 @@ def get_request_ip(request: Request) -> str:
 def load_id_table():
     """Loads the ID table from the targets_config json file."""
     try:
-        with open("targets_config_royal.json", "r") as file:
+        with open("targets_config_act_so.json", "r") as file:
             raw_config = json.load(file)
             # Convert the keys to integers
             return {int(key): value for key, value in raw_config.items()}
@@ -61,7 +61,7 @@ def load_id_table():
         return {}
 
 
-def load_all_target_details(directory_name="details_royal"):
+def load_all_target_details(directory_name="details_act_so"):
     """Reads all JSON files into memory on startup from the details directory."""
     master_database = {}
     id_table = load_id_table()
@@ -114,7 +114,7 @@ async def home(request: Request, background_tasks: BackgroundTasks):
     )
 
 # 2: Serve the Data API ---
-@app.get("/details_royal/{target_id}") # When a request is made to /details/{target_id}, this function is called
+@app.get("/details_act_so/{target_id}") # When a request is made to /details/{target_id}, this function is called
 def get_details(target_id: int):
     """JavaScript fetches JSON from here."""
     if target_id not in app_memory: # Checks if the ID exists in the app_memory, and sends a 404 error if it doesn't
