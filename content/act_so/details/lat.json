@@ -1,0 +1,7 @@
+{
+  "name": "Large Aperture Telescope",
+  "description": "The LAT was recently updated to double the number of detectors inside. It's main goals are to survey the sky and find the Cosmic Microwave Background (CMB). It's focused primarily on the fine details of the CMB and its so-called 'secondaries', like clusters of galaxies.\n\nDespite its simple looks, inside is an incredibly sensitive set of 60000 superconducting detectors as close to absolute zero as we can get them. They are kept just 1/10th of a degree below absolute zero: that's -273 C!",
+  "image": "/content/images/LAT_10.jpg",
+  "caption": "The 'cryostat' inside the Large Aperture Telescope (LAT). This is the 'camera' that we use to view the sky with this instrument, and it's the size of a van!",
+  "height": 0.81
+}

@@ -1,0 +1,9 @@
+{
+  "browser_title": "Simons Observatory AR App",
+  "title": "Simons Observatory",
+  "subtitle": "Royal Society Summer Science Exhibition",
+  "body": "Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.",
+  "credits": "Talen Sun, Mathew Madhavacheril, and Josh Borrow",
+  "logo": "/content/images/logos.jpg",
+  "logo_alt": "Logos of all the organizations involved in SO"
+}

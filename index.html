@@ -1,6 +1,7 @@
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ welcome.browser_title }}</title>
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script> 
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     
@@ -227,19 +228,23 @@
 
     <div id="welcome-modal">
       <div id="welcome-content">
-        <h2>Royal Society Summer Science Exhibition</h2>
-        <h1>Simons Observatory</h1>
+        <h2>{{ welcome.subtitle }}</h2>
+        <h1>{{ welcome.title }}</h1>
         
-        <p>Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.</p>
+        <p>{{ welcome.body }}</p>
         
+        {% if welcome.credits %}
         <div class="credits">
-          <p><strong>Developed by:</strong> Talen Sun, Mathew Madhavacheril, and Josh Borrow</p>
+          <p><strong>Developed by:</strong> {{ welcome.credits }}</p>
         </div>
+        {% endif %}
         
         <button id="start-btn" disabled style="background: #3a3a3c; color: #8e8e93; cursor: not-allowed;">
           <span class="spinner" id="btn-spinner"></span> <span id="btn-text">Loading AR Resources...</span> </button>
 
-          <img src="/images_act_so/logos.jpg" style="width: 100%; padding-top:1em" alt="Logos of all the organizations involved in SO" />
+          {% if welcome.logo %}
+          <img src="{{ welcome.logo }}" style="width: 100%; padding-top:1em" alt="{{ welcome.logo_alt }}" />
+          {% endif %}
       </div>
     </div>
 
@@ -252,22 +257,44 @@
       </div>
     </div>
 
-    <a-scene id="ar-scene" mindar-image="imageTargetSrc: static/act_so.mind; autoStart: false; uiLoading: no; uiScanning: no;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-scene 
+      id="ar-scene" 
+      mindar-image="imageTargetSrc: content/targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; autoStart: false; uiLoading: no; uiScanning: no;"
+      vr-mode-ui="enabled: false" 
+      device-orientation-permission-ui="enabled: false">      
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       
       {# Mindar-image-target: Tells MindAR which image in the .mind file this specific entity is attached to. #}
-      {% for index, data in app_memory.items() %}
-      <a-entity class="findable" 
-                mindar-image-target="targetIndex: {{ index }}"
-                data-target-id="{{ index }}" 
-                data-title="{{ data.name }}"
-                data-desc="{{ data.description }}"
-                data-img="{{ data.image }}"
-                data-caption="{{ data.caption }}">
+    {% for index, data in app_memory.items() %}
+    <a-entity class="findable" 
+              mindar-image-target="targetIndex: {{ index }}"
+              data-target-id="{{ index }}" 
+              data-title="{{ data.name }}"
+              data-desc="{{ data.description }}"
+              data-img="{{ data.image }}"
+              data-caption="{{ data.caption }}">
+          
+          {% if data.ol_image %}
+          <a-image 
+            src="{{ data.ol_image }}" 
+            position="0 0 0.01" 
+            width="1" 
+            height="{{ data.height }}" 
+            auto-aspect-ratio>
+          </a-image>
 
-        <a-plane color="blue" opacity="0.15" position="0 0 0" width="1" height="{{ data.height }}"></a-plane>      
-      </a-entity>
-      {% endfor %}
+          <!-- Cleanly wrapped inside the IF block with explicit material settings -->
+          {% else %}
+          <a-plane 
+            material="color: blue; opacity: 0.15; transparent: true;" 
+            position="0 0 0" 
+            width="1" 
+            height="{{ data.height }}">
+          </a-plane>
+          {% endif %}
+
+    </a-entity>
+    {% endfor %}
     </a-scene>
 
     <script src="static/ar_system.js?v=921"></script>
@@ -328,6 +355,18 @@
           welcomeModal.style.visibility = 'hidden';
         });
       });
+          AFRAME.registerComponent('auto-aspect-ratio', {
+      init: function () {
+        this.el.addEventListener('materialtextureloaded', (e) => {
+          const img = e.detail.texture.image;
+          if (img) {
+            // Keeps width at 1 unit, automatically sets height to match the image's real proportions
+            const aspectRatio = img.height / img.width;
+            this.el.setAttribute('height', aspectRatio);
+          }
+        });
+      }
+    });
     </script>
   </body>
 </html>

@@ -12,13 +12,13 @@ COPY index.html .
 COPY app.py .
 COPY request_logging_db.py .
 COPY request_log_report.py .
-COPY targets_config_royal.json .
 COPY static/ ./static/
-COPY images_royal/ ./images_royal/
-COPY details_royal/ ./details_royal/
+
 
 # Expose the port the app runs on
 EXPOSE 8000
+ENV AR_PATH=/content
+
 
 # Run the app
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

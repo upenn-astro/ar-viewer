@@ -1,0 +1,7 @@
+{
+  "name": "SO: UK Small Aperture Telescope",
+  "description": "These telescopes are pioneering the use of a novel instrument design (known as KIDs to the experts). Designing, manufactoring, and controlling tens of thousands of detectors requires bringing together physicists, engineers and mechanics. On top of that, our observations require that detectors are cooled to -272 K! ",
+  "image": "/content/images/SAT_08.jpg",
+  "caption": "The mechanical skeleton of a Small Aperture Telescope (SAT). The metal rings support the central cryostat, which is designed to isolate and shield the sensitive internal instruments from external thermal noise.",
+  "height": 0.4
+}

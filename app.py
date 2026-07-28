@@ -7,6 +7,20 @@ from uuid import uuid4
 
 from request_logging_db import init_db, is_logging_disabled, log_root_request
 
+AR_PATH_ENV_VAR = "AR_PATH"
+
+AR_PATH = os.environ.get(AR_PATH_ENV_VAR, "").strip()
+
+if not AR_PATH:
+    raise RuntimeError(
+        f"{AR_PATH_ENV_VAR} environment variable is not set. "
+        f"Set it to a content pack folder, e.g.:\n"
+        f"    AR_PATH=content/act_so python app.py"
+    )
+
+AR_PATH = os.path.abspath(AR_PATH)
+
+print(f"Using content pack: {AR_PATH}")
 
 # Name the app to make the /docs dashboard look professional
 app = FastAPI(title="AR Target Details API")
@@ -17,13 +31,14 @@ async def startup_event():
     if not is_logging_disabled():
         init_db()
 
-# Tells FastAPI where to find  JS and .mind files
+# Tells FastAPI where to find JS file
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-# Tells FastAPI to map your image folder to the URL web path
-app.mount("/images_act_so", StaticFiles(directory="images_act_so"), name="images_act_so")
+# Tells FastAPI to find the content pack folder, which contains the details, images, and targets.mind files
+app.mount("/content", StaticFiles(directory=AR_PATH), name="content")
 
-# Tells Jinja to look in the current folder for index.html; and initilizes Jinja
+
+# Tells Jinja to look in the current folder for index.html; and initializes Jinja
 templates = Jinja2Templates(directory=".")
 
 
@@ -49,38 +64,64 @@ def get_request_ip(request: Request) -> str:
 
     return request.client.host if request.client else ""
 
-def load_id_table():
-    """Loads the ID table from the targets_config json file."""
-    try:
-        with open("targets_config_act_so.json", "r") as file:
-            raw_config = json.load(file)
-            # Convert the keys to integers
-            return {int(key): value for key, value in raw_config.items()}
-    except Exception as e:
-        print(f"Error loading ID table: {e}")
-        return {}
 
-
-def load_all_target_details(directory_name="details_act_so"):
-    """Reads all JSON files into memory on startup from the details directory."""
+def load_all_target_details(directory_name=os.path.join(AR_PATH, "details")):
+    """
+    Reads all JSON files into memory on startup from the details directory in
+    alphabetical order, mapping each to target indices 0, 1, 2... to guarantee 
+    exact alignment with the Node target builder.
+    """
     master_database = {}
-    id_table = load_id_table()
 
-    if not id_table:
-        print("Error: ID table is empty.")
+    if not os.path.exists(directory_name):
+        print(f"Error: Directory '{directory_name}' does not exist.")
         return master_database
 
-    for index, file_id in id_table.items():
-        filepath = os.path.join(directory_name, f"{file_id}.json") # Creates the file path using os
-        try: # Attempt the next lines, but not to crash the entire server if they fail
-            with open(filepath, 'r') as file:
+    # Sort JSON files alphabetically to guarantee index alignment with Node.js
+    json_files = sorted([f for f in os.listdir(directory_name) if f.endswith(".json")])
+
+    print(f"Loading target details from '{directory_name}' (Alphabetical Order):")
+    for index, file_name in enumerate(json_files):
+        filepath = os.path.join(directory_name, file_name)
+        try:
+            with open(filepath, 'r', encoding='utf-8') as file:
                 master_database[index] = json.load(file)
-        except Exception as e: # If the try block fails, print a warning message
-            print(f"Skipping {file_id}: {e}")
+                print(f"   [Target Index {index}] <- {file_name}")
+        except Exception as e:
+            print(f"Skipping {file_name}: {e}")
 
     return master_database
 
 app_memory = load_all_target_details() # Stores all details in app_memory as a dictionary
+
+def load_welcome_content():
+    """
+    Reads welcome.json from the active content pack. Falls back to
+    default if the pack doesn't have one.
+    """
+    defaults = {
+        "browser_title": "Simons Observatory AR App",
+        "title": "Simons Observatory",
+        "subtitle": "",
+        "body": "Welcome! Point your device's camera at any of the objects in the image to unlock target descriptions in real time.",
+        "credits": "Talen Sun, Mathew Madhavacheril, and Josh Borrow",
+        "logo": "/content/images/logos.jpg",
+        "logo_alt": "Logos of all the organizations involved in SO"
+}
+    
+    filepath = os.path.join(AR_PATH, "welcome.json")
+    if not os.path.exists(filepath):
+        print(f"No welcome.json found in '{AR_PATH}', using default welcome content.")
+        return defaults
+    try:
+        with open(filepath, 'r', encoding='utf-8') as file:
+            return {**defaults, **json.load(file)}
+    except Exception as e:
+        print(f"Error reading welcome.json: {e}. Using default welcome content.")
+        return defaults
+
+welcome = load_welcome_content()
+
 
 @app.head("/")
 async def head_root(request: Request, background_tasks: BackgroundTasks):
@@ -110,11 +151,11 @@ async def home(request: Request, background_tasks: BackgroundTasks):
     return templates.TemplateResponse(
         request=request, 
         name="index.html", # Tells Jinja which template file to open from the current directory
-        context={"app_memory": app_memory} # Takes app_memory and passes it to the template
+        context={"app_memory": app_memory, "welcome": welcome} # Takes app_memory and welcome content and passes it to the template
     )
 
 # 2: Serve the Data API ---
-@app.get("/details_act_so/{target_id}") # When a request is made to /details/{target_id}, this function is called
+@app.get("/details/{target_id}") # When a request is made to /details/{target_id}, this function is called
 def get_details(target_id: int):
     """JavaScript fetches JSON from here."""
     if target_id not in app_memory: # Checks if the ID exists in the app_memory, and sends a 404 error if it doesn't
@@ -123,4 +164,5 @@ def get_details(target_id: int):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

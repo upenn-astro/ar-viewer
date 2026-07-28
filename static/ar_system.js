@@ -33,16 +33,14 @@ document.querySelectorAll('.findable').forEach(target => {
         console.log("targetFound:", target.dataset.title, "| img:", target.dataset.img);
         if (scrollContainer) scrollContainer.scrollTop = 0;
 
-        // This load "claims" the popup image element. Any onload/onerror from an
-        // older, still-in-flight request will see a mismatched token and bail out
-        // instead of clobbering the image we're about to show.
+        // Give this image request a unique "ticket number."
+        // If an older image finishes loading late (due to camera movement), 
+        // it will see its ticket is out of date and won't overwrite the new picture.
         const myToken = ++activeLoadToken;
 
-        // Hide image/caption without touching .src — assigning "" to an <img> src
-        // actually triggers a spurious request for the current page URL, which
-        // under rapid target switching (AR tracking jitter) can pile up
-        // cancelled/pending requests and cause a later image to silently fail
-        // to load until the page is reloaded.
+        // Hide the image visually instead of clearing its web link (src = "").
+        // Clearing the link makes the browser make wasteful background requests,
+        // which can clog up the app and freeze image loads when targets switch fast.
         popupImg.style.display = "none";
         popupCaption.style.display = "none";
 
@@ -53,37 +51,32 @@ document.querySelectorAll('.findable').forEach(target => {
         // Image Controller
         // If the target has an image path that's not empty, load it and show the image
         if (target.dataset.img && target.dataset.img !== "") {
+            const hasCaption = target.dataset.caption && target.dataset.caption !== "";
+            if (hasCaption) {
+                popupCaption.innerText = target.dataset.caption;
+            }
+
             popupImg.onload = () => {
-                if (myToken !== activeLoadToken) return; // stale — a newer target is active
+                if (myToken !== activeLoadToken) return;
                 popupImg.style.display = "block";
+                popupCaption.style.display = hasCaption ? "block" : "none";
             };
 
             popupImg.onerror = () => {
-                if (myToken !== activeLoadToken) return; // stale — don't bother retrying
+                if (myToken !== activeLoadToken) return;
                 console.warn("Image failed to load, retrying:", target.dataset.img);
-                // Cache-bust and retry once. This recovers cases where the request
-                // was dropped/aborted rather than genuinely 404ing.
                 const retryUrl = target.dataset.img +
                     (target.dataset.img.includes('?') ? '&' : '?') + '_retry=' + Date.now();
                 popupImg.onerror = () => {
                     if (myToken !== activeLoadToken) return;
                     console.error("Image retry also failed:", target.dataset.img);
                     popupImg.style.display = "none";
+                    popupCaption.style.display = "none";
                 };
                 popupImg.src = retryUrl;
             };
 
             popupImg.src = target.dataset.img;
-            
-            // Caption Controller
-            // If there's a caption, show it. Otherwise, hide it.
-            if (target.dataset.caption && target.dataset.caption !== "") {
-                popupCaption.innerText = target.dataset.caption;
-                popupCaption.style.display = "block";
-            } else {
-                popupCaption.style.display = "none";
-            }
-        // If there's no image, hide both the image and caption.
         } else {
             popupImg.onload = null;
             popupImg.onerror = null;
