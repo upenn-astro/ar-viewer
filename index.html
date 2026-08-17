@@ -141,7 +141,7 @@
         opacity: 0;           /* Makes the box invisible when the page loads */
         pointer-events: none; /* Prevent clicks while hidden */
         position: absolute;   /* Detaches it from the page */
-        bottom: -15%;          /* Puts it near the bottom */
+        bottom: 20px;          /* Puts it near the bottom */
         left: 50%;            /* Centers it horizontally */
         text-align: center;   /* Centers the text */
         
@@ -150,7 +150,7 @@
         
         max-height: 60%;      
         
-        transform: translate(-50%, 40px); 
+        transform: translate(-50%, 130%); 
         /* Match transitions perfectly so height and opacity glide together */
         transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.2s ease;
         
@@ -165,13 +165,13 @@
         opacity: 0.9;          /* Fades the box in */
         pointer-events: auto;  /* Re-enable interactions when visible */
         /* Resets the position to slide it up into view */
-        transform: translate(-50%, -30%);
+        transform: translate(-50%, 0);
       }
 
       #popup-text.hide {
         opacity: 0;
         pointer-events: none;
-        transform: translate(-50%, 40px);
+        transform: translate(-50%, 130%);
       }
 
       #popup-title {
@@ -207,6 +207,7 @@
         margin-bottom: 12px;
         margin-top: 0px;
         object-fit: cover;
+        transition: opacity 0.25s ease;
       }
 
       #popup-caption {
@@ -277,7 +278,7 @@
           {% if data.ol_image %}
           <a-image 
             src="{{ data.ol_image }}" 
-            position="0 0 0.01" 
+            position="0 0 0.01"   
             width="1" 
             height="{{ data.height }}" 
             auto-aspect-ratio>

@@ -3,7 +3,7 @@ const welcomeModal = document.querySelector('#welcome-modal');
 const startBtn = document.querySelector('#start-btn');
 
 if (startBtn && welcomeModal) {
-    startBtn.addEventListener('click', () => {
+    startBtn.addEventListener('click', () => { // When the "Start" button is clicked, hide the welcome modal
         welcomeModal.style.opacity = '0';
         welcomeModal.style.visibility = 'hidden';
     });
@@ -15,6 +15,22 @@ const desc = document.querySelector('#popup-desc');
 const popupImg = document.querySelector('#popup-img');
 const popupCaption = document.querySelector('#popup-caption');
 const scrollContainer = document.querySelector('#popup-scroll-container');
+
+// Background-prefetch AND pre-decode every target's popup image as soon as
+// the page loads, well before the user scans anything. Fetching the bytes
+// alone isn't enough to eliminate the pop-in delay -- the browser still has
+// to decode the image into a paintable bitmap the first time any <img>
+// element actually displays it, which is the "split second" lag. Calling
+// .decode() here forces that decode work to happen now, in the background,
+// so it's already done by the time a target is scanned.
+document.querySelectorAll('.findable').forEach(target => {
+    const url = target.dataset.img;
+    if (url && url !== "") {
+        const prefetch = new Image();
+        prefetch.src = url;
+        prefetch.decode().catch(() => {}); // ignore failures here; the real load path below still retries
+    }
+});
 
 // "." tells the JavaScript engine to look for an element with the class "findable"
 // "forEach" loops through each element with the class "findable"
@@ -42,6 +58,7 @@ document.querySelectorAll('.findable').forEach(target => {
         // Clearing the link makes the browser make wasteful background requests,
         // which can clog up the app and freeze image loads when targets switch fast.
         popupImg.style.display = "none";
+        popupImg.style.opacity = "0";
         popupCaption.style.display = "none";
 
         // Sets the title and description
@@ -56,32 +73,73 @@ document.querySelectorAll('.findable').forEach(target => {
                 popupCaption.innerText = target.dataset.caption;
             }
 
-            popupImg.onload = () => {
-                if (myToken !== activeLoadToken) return;
+            const revealImage = () => {
                 popupImg.style.display = "block";
+                // Two-step opacity flip so the CSS transition actually has something
+                // to animate from. Doing both changes in the same frame (display AND
+                // opacity at once) skips the transition entirely -- this is what
+                // turns the reveal into a smooth fade instead of an abrupt pop-in.
+                popupImg.style.opacity = "0";
+                void popupImg.offsetWidth; // forces the browser to register opacity:0 before we change it
+                popupImg.style.opacity = "1";
                 popupCaption.style.display = hasCaption ? "block" : "none";
             };
 
-            popupImg.onerror = () => {
-                if (myToken !== activeLoadToken) return;
-                console.warn("Image failed to load, retrying:", target.dataset.img);
-                const retryUrl = target.dataset.img +
-                    (target.dataset.img.includes('?') ? '&' : '?') + '_retry=' + Date.now();
-                popupImg.onerror = () => {
-                    if (myToken !== activeLoadToken) return;
-                    console.error("Image retry also failed:", target.dataset.img);
-                    popupImg.style.display = "none";
-                    popupCaption.style.display = "none";
-                };
-                popupImg.src = retryUrl;
+            const hideImage = () => {
+                popupImg.style.display = "none";
+                popupImg.style.opacity = "0";
+                popupCaption.style.display = "none";
             };
 
-            popupImg.src = target.dataset.img;
+            // Retries with increasing delay (not just once, immediately) since a
+            // brief resource-contention hiccup (camera + CV processing competing
+            // for bandwidth/CPU) can easily outlast a single instant retry.
+            const MAX_ATTEMPTS = 3;
+            const RETRY_DELAY_MS = 500;
+
+            const attemptLoad = (url, attempt) => {
+                popupImg.onload = () => {
+                    if (myToken !== activeLoadToken) return;
+                    revealImage();
+                };
+                popupImg.onerror = () => {
+                    if (myToken !== activeLoadToken) return;
+                    if (attempt < MAX_ATTEMPTS) {
+                        console.warn(`Image failed to load (attempt ${attempt}/${MAX_ATTEMPTS}), retrying:`, target.dataset.img);
+                        setTimeout(() => {
+                            if (myToken !== activeLoadToken) return;
+                            const retryUrl = target.dataset.img +
+                                (target.dataset.img.includes('?') ? '&' : '?') + '_retry=' + Date.now();
+                            attemptLoad(retryUrl, attempt + 1);
+                        }, RETRY_DELAY_MS * attempt);
+                    } else {
+                        console.error(`Image failed to load after ${MAX_ATTEMPTS} attempts:`, target.dataset.img);
+                        hideImage();
+                    }
+                };
+                popupImg.src = url;
+            };
+
+            // dataset.img is a relative path ("/content/images/x.jpg"); popupImg.src
+            // always reflects the browser's fully-resolved absolute URL, so resolve
+            // both the same way before comparing.
+            const resolvedUrl = new URL(target.dataset.img, window.location.href).href;
+
+            if (popupImg.src === resolvedUrl && popupImg.complete && popupImg.naturalWidth > 0) {
+                // This exact image is already loaded on this <img> element (e.g.
+                // re-scanning a target seen earlier this session). Setting .src to an
+                // unchanged value won't fire a new 'load' event, so reveal immediately
+                // instead of waiting on an event that isn't coming.
+                revealImage();
+            } else {
+                attemptLoad(target.dataset.img, 1);
+            }
         } else {
             popupImg.onload = null;
             popupImg.onerror = null;
             popupImg.removeAttribute("src");
             popupImg.style.display = "none";
+            popupImg.style.opacity = "0";
             popupCaption.style.display = "none";
         }
         

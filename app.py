@@ -1,9 +1,12 @@
-from fastapi import FastAPI, Request, HTTPException, BackgroundTasks # HTTPException is the tool used to get web errors instead of server errors
+# HTTPException is the tool used to get web errors instead of server errors.
+# BackgroundTasks: Allows functions (like logging) to run asynchronously after a response is sent so the user doesn't experience lag.
+from fastapi import FastAPI, Request, HTTPException, BackgroundTasks  
 from fastapi.templating import Jinja2Templates # Plugins that tells Python how to read an HTML file and send it to the browser
 from fastapi.staticfiles import StaticFiles
 import json
 import os
 from uuid import uuid4
+from PIL import Image # Pillow library for image processing, used to calculate aspect ratios of target images
 
 from request_logging_db import init_db, is_logging_disabled, log_root_request
 
@@ -18,6 +21,8 @@ if not AR_PATH:
         f"    AR_PATH=content/act_so python app.py"
     )
 
+# Converts a relative folder path (like content/act_so) into a absolute path starting from system root 
+# (e.g., /Users/name/app/content/act_so)
 AR_PATH = os.path.abspath(AR_PATH)
 
 print(f"Using content pack: {AR_PATH}")
@@ -34,7 +39,7 @@ async def startup_event():
 # Tells FastAPI where to find JS file
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-# Tells FastAPI to find the content pack folder, which contains the details, images, and targets.mind files
+# Tells FastAPI to find the content pack folder, which contains details, targets, and targets.mind files
 app.mount("/content", StaticFiles(directory=AR_PATH), name="content")
 
 
@@ -65,28 +70,59 @@ def get_request_ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-def load_all_target_details(directory_name=os.path.join(AR_PATH, "details")):
+def load_all_target_details(
+    details_dir=os.path.join(AR_PATH, "details"),
+    targets_dir=os.path.join(AR_PATH, "targets")
+):
     """
     Reads all JSON files into memory on startup from the details directory in
     alphabetical order, mapping each to target indices 0, 1, 2... to guarantee 
-    exact alignment with the Node target builder.
+    exact alignment with the Node target builder. Also calculates each target image's
+    aspect ratio (height/width) so A-Frame planes auto-scale perfectly.
     """
-    master_database = {}
+    master_database = {} # Initializes an empty dictionary that will store target details indexed by number (0, 1, 2...).
 
-    if not os.path.exists(directory_name):
-        print(f"Error: Directory '{directory_name}' does not exist.")
+    # Check if the details directory exists; if not, print an error and return an empty database
+    if not os.path.exists(details_dir):
+        print(f"Error: Directory '{details_dir}' does not exist.")
         return master_database
 
     # Sort JSON files alphabetically to guarantee index alignment with Node.js
-    json_files = sorted([f for f in os.listdir(directory_name) if f.endswith(".json")])
+    json_files = sorted([f for f in os.listdir(details_dir) if f.endswith(".json")])
 
-    print(f"Loading target details from '{directory_name}' (Alphabetical Order):")
+    # target_files will store the list of target files in the targets directory, sorted alphabetically.
+    target_files = []
+    if os.path.exists(targets_dir):
+        target_files = sorted([
+            f for f in os.listdir(targets_dir) 
+            if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp'))
+        ])
+
+    print(f"Loading target details from '{details_dir}' (Alphabetical Order):")
     for index, file_name in enumerate(json_files):
-        filepath = os.path.join(directory_name, file_name)
+        filepath = os.path.join(details_dir, file_name)
         try:
             with open(filepath, 'r', encoding='utf-8') as file:
-                master_database[index] = json.load(file)
-                print(f"   [Target Index {index}] <- {file_name}")
+                data = json.load(file)
+
+            if index < len(target_files): # Checks if a target image exists at the corresponding index position
+                img_path = os.path.join(targets_dir, target_files[index]) # Constructs the path to the target image
+                # Auto-calculate aspect ratio if corresponding target image exists
+                try:
+                    with Image.open(img_path) as img:
+                        w, h = img.size
+                        aspect_ratio = round(h / w, 4)
+                        data["height"] = aspect_ratio
+                        print(f"   [Target Index {index}] <- {file_name} | {target_files[index]} ({w}x{h}) -> height ratio: {aspect_ratio}")
+                except Exception as img_err:
+                    print(f"   [Target Index {index}] <- {file_name} (Failed to read targetimage '{target_files[index]}': {img_err})")
+                    data.setdefault("height", 1.0)
+            else:
+                data.setdefault("height", 1.0)
+                print(f"   [Target Index {index}] <- {file_name} (No matching target image file found)")
+
+            master_database[index] = data
+
         except Exception as e:
             print(f"Skipping {file_name}: {e}")
 
@@ -107,9 +143,9 @@ def load_welcome_content():
         "credits": "Talen Sun, Mathew Madhavacheril, and Josh Borrow",
         "logo": "/content/images/logos.jpg",
         "logo_alt": "Logos of all the organizations involved in SO"
-}
+    }
     
-    filepath = os.path.join(AR_PATH, "welcome.json")
+    filepath = os.path.join(AR_PATH, "welcome.json") # Looks for a custom welcome.json file in the active content pack folder.
     if not os.path.exists(filepath):
         print(f"No welcome.json found in '{AR_PATH}', using default welcome content.")
         return defaults
@@ -129,7 +165,7 @@ async def head_root(request: Request, background_tasks: BackgroundTasks):
     do this automatically. Required for SSL."""
     return {}
 
-# 1: Serve the HTML ---
+# Serve the HTML
 @app.get("/") # Acts as a listener for the root URL (/)
 async def home(request: Request, background_tasks: BackgroundTasks):
     """Jinja processes index.html and sends it to the browser."""
@@ -151,7 +187,7 @@ async def home(request: Request, background_tasks: BackgroundTasks):
     return templates.TemplateResponse(
         request=request, 
         name="index.html", # Tells Jinja which template file to open from the current directory
-        context={"app_memory": app_memory, "welcome": welcome} # Takes app_memory and welcome content and passes it to the template
+        context={"app_memory": app_memory, "welcome": welcome} # Takes app_memory and the welcome content and passes it to the template
     )
 
 # 2: Serve the Data API ---
@@ -164,5 +200,5 @@ def get_details(target_id: int):
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.environ.get("PORT", "8000"))
+    port = int(os.environ.get("PORT", "8001"))
     uvicorn.run(app, host="0.0.0.0", port=port)
