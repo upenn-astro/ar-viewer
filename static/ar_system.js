@@ -15,6 +15,46 @@ const desc = document.querySelector('#popup-desc');
 const popupImg = document.querySelector('#popup-img');
 const popupCaption = document.querySelector('#popup-caption');
 const scrollContainer = document.querySelector('#popup-scroll-container');
+const pinBtn = document.querySelector('#pin-btn');
+
+// Pin ("keep on screen") state.
+// isPinned: whether the user has asked the description to stay up even when
+//   the camera looks away.
+// isTracking: whether a target is currently, actually in view right now.
+// pinnedTarget: which specific target element the pin currently applies to.
+//   Switching to a DIFFERENT target while pinned auto-unpins -- the user has
+//   to press the button again if they want to lock the new one in place.
+// currentTarget: whichever target most recently fired targetFound, so a pin
+//   click knows which target to attach itself to.
+let isPinned = false;
+let isTracking = false;
+let pinnedTarget = null;
+let currentTarget = null;
+
+function setPinned(value) {
+    isPinned = value;
+    pinBtn.classList.toggle('pinned', isPinned);
+    pinBtn.setAttribute('aria-pressed', String(isPinned));
+    if (!isPinned) pinnedTarget = null;
+}
+
+if (pinBtn) {
+    pinBtn.addEventListener('click', () => {
+        if (isPinned) {
+            setPinned(false);
+            if (!isTracking) {
+                // Unpinned while no target is currently in view -- nothing else is
+                // keeping the popup on screen, so hide it now instead of waiting
+                // for an event that isn't coming.
+                popup.classList.remove("show");
+                popup.classList.add("hide");
+            }
+        } else {
+            setPinned(true);
+            pinnedTarget = currentTarget;
+        }
+    });
+}
 
 // Background-prefetch AND pre-decode every target's popup image as soon as
 // the page loads, well before the user scans anything. Fetching the bytes
@@ -48,6 +88,14 @@ document.querySelectorAll('.findable').forEach(target => {
     target.addEventListener("targetFound", () => {
         console.log("targetFound:", target.dataset.title, "| img:", target.dataset.img);
         if (scrollContainer) scrollContainer.scrollTop = 0;
+        isTracking = true;
+
+        if (isPinned && pinnedTarget !== target) {
+            // Switched to a different target while pinned -- auto-unpin. The
+            // user has to press the button again to lock this new one in place.
+            setPinned(false);
+        }
+        currentTarget = target;
 
         // Give this image request a unique "ticket number."
         // If an older image finishes loading late (due to camera movement), 
@@ -148,6 +196,8 @@ document.querySelectorAll('.findable').forEach(target => {
     });
     
     target.addEventListener("targetLost", () => {
+        isTracking = false;
+        if (isPinned) return; // keep the popup on screen -- the user asked to lock it in place
         popup.classList.remove("show");
         popup.classList.add("hide");
     });
