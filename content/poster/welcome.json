@@ -2,7 +2,7 @@
   "browser_title": "Simons Observatory AR App",
   "title": "Simons Observatory",
   "subtitle": "PURM Fall Research Expo",
-  "body": "Welcome! Point your device's camera at any of the objects in the CMB map to unlock target descriptions. You can also point your camera at the numbered icons to learn how the telescope data was processed, how the color maps were rendered, and how this AR app was built!",
+  "body": "Welcome! Point your device's camera at any of the objects in the CMB map to unlock target descriptions. Tap the pin button (top right) on any popup to lock the description on your screen. You can also point your camera at the numbered icons to learn how the telescope data was processed, how the color maps were rendered, and how this AR app was built!",
   "credits": "Talen Sun, Mathew Madhavacheril, and Josh Borrow",
   "logo": "/content/images/logos.jpg",
   "logo_alt": "Logos of all the organizations involved in SO"

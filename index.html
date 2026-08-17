@@ -23,7 +23,7 @@
         display: flex;
         align-items: flex-start;
         justify-content: center;
-        padding: 4vh 24px 24px; /* reduced from 10vh -- moves content up so long descriptions leave more room before the bottom edge */
+        padding: 7vh 24px 28px; /* adjusted to sit comfortably down from the top edge */
         box-sizing: border-box;
         overflow-y: auto; /* safety net: if content is still taller than the screen, it scrolls instead of being cut off with no way to reach it */
         -webkit-overflow-scrolling: touch;
@@ -32,7 +32,7 @@
       #welcome-content {
         background: #1c1c1e;
         border-top: 4px solid #ffffff; /* Stark premium accent line */
-        padding: 40px 30px;
+        padding: 34px 28px 24px;
         width: 100%;
         max-width: 440px;
         text-align: left; /* Left-aligned text looks distinctly human and professional */
@@ -49,30 +49,30 @@
       }
 
       #welcome-content h1 {
-        font-size: 32px;
+        font-size: 30px;
         font-weight: 700;
         letter-spacing: -0.5px;
         margin-top: 0;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
         line-height: 1.15;
       }
 
       #welcome-content p {
         font-size: 15px;
-        line-height: 1.6;
+        line-height: 1.55;
         color: #d1d1d6;
-        margin-bottom: 32px;
+        margin-bottom: 22px;
       }
 
       .credits {
         border-top: 1px solid #3a3a3c;
-        padding-top: 20px;
-        margin-bottom: 35px;
+        padding-top: 16px;
+        margin-bottom: 24px;
       }
 
       .credits p {
         font-size: 13px !important;
-        margin: 6px 0 !important;
+        margin: 4px 0 !important;
         color: #aeaea3 !important;
         line-height: 1.4;
       }
@@ -101,7 +101,7 @@
         background: #ffffff; /* Sharp contrast action button */
         color: #111111;
         border: none;
-        padding: 16px;
+        padding: 15px;
         font-size: 15px;
         font-weight: 600;
         letter-spacing: 0.5px;
@@ -120,7 +120,7 @@
         align-items: center;    
         justify-content: center; 
         gap: 12px;              
-        min-height: 54px;       
+        min-height: 52px;       
       }
 
       /* Draws and rotates the circular loading wheel asset */
@@ -282,7 +282,7 @@
           <span class="spinner" id="btn-spinner"></span> <span id="btn-text">Loading AR Resources...</span> </button>
 
           {% if welcome.logo %}
-          <img src="{{ welcome.logo }}" style="width: 100%; padding-top:1em" alt="{{ welcome.logo_alt }}" />
+          <img src="{{ welcome.logo }}" style="width: 100%; max-height: 50px; object-fit: contain; padding-top: 1.2em; display: block;" alt="{{ welcome.logo_alt }}" />
           {% endif %}
       </div>
     </div>
