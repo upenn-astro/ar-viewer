@@ -5,6 +5,7 @@ from fastapi.templating import Jinja2Templates # Plugins that tells Python how t
 from fastapi.staticfiles import StaticFiles
 import json
 import os
+import subprocess
 from uuid import uuid4
 from PIL import Image # Pillow library for image processing, used to calculate aspect ratios of target images
 
@@ -26,6 +27,39 @@ if not AR_PATH:
 AR_PATH = os.path.abspath(AR_PATH)
 
 print(f"Using content pack: {AR_PATH}")
+
+def build_mind_targets():
+    """
+    Starts the Node.js compiler on startup if targets.mind does not exist.
+    """
+    targets_dir = os.path.join(AR_PATH, "targets")
+    mind_file = os.path.join(AR_PATH, "targets.mind")
+
+    if not os.path.exists(targets_dir):
+        print(f"No targets directory found at {targets_dir}, skipping compilation.")
+        return
+
+    if os.path.exists(mind_file):
+        print(f"Found compiled {mind_file}, skipping compilation.")
+        return
+
+    print(f"Auto-compiling MindAR targets for '{AR_PATH}'...")
+    try:
+        result = subprocess.run(
+            ["node", "build_targets.js", AR_PATH],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        print(result.stdout)
+    except FileNotFoundError:
+        print("Warning: 'node' binary not found in environment. Skipping auto-compilation.")
+    except subprocess.CalledProcessError as e:
+        print(f"Target compilation failed with error code {e.returncode}:")
+        print(e.stderr)
+
+# Run target compilation before reading details
+build_mind_targets()
 
 # Name the app to make the /docs dashboard look professional
 app = FastAPI(title="AR Target Details API")
